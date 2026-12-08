@@ -55,7 +55,9 @@ export async function checkKeycloakDiscovery({
     console.log('✓ Keycloak discovery endpoint reachable');
   } catch (error) {
     if (abortController.signal.aborted) {
-      throw new Error(`Keycloak discovery timed out after ${timeoutMs}ms`);
+      throw new Error(`Keycloak discovery timed out after ${timeoutMs}ms`, {
+        cause: error,
+      });
     }
 
     throw error;
@@ -77,7 +79,8 @@ export async function cleanupSessionDirectory({
   } catch (error) {
     throw new Error(
       `Failed to clean up session directory in globalSetup with rm at ${sessionDirectory}.\n` +
-        `Error: ${error}`
+        `Error: ${error}`,
+      { cause: error }
     );
   }
 }
@@ -91,7 +94,8 @@ export default async function globalSetup() {
     throw new Error(
       `Keycloak is not reachable at ${keycloakUrl}. ` +
         `Start it with: docker compose -f docker/docker-compose.yml up -d\n` +
-        `Error: ${error}`
+        `Error: ${error}`,
+      { cause: error }
     );
   }
 }

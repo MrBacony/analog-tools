@@ -1,6 +1,8 @@
 /// <reference types="vitest" />
 
 import analog from '@analogjs/platform';
+import angular from '@analogjs/vite-plugin-angular';
+import nitro from '@analogjs/vite-plugin-nitro';
 import { defineConfig, type Plugin } from 'vite';
 import { resolve } from 'path';
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
@@ -51,8 +53,7 @@ function silenceVendorSourcemapWarnings(): Plugin {
             const kept = stripNoise(chunk);
             if (kept === '') {
               const cb = rest.find((a) => typeof a === 'function') as
-                | ((err?: Error) => void)
-                | undefined;
+                ((err?: Error) => void) | undefined;
               cb?.();
               return true;
             }
@@ -116,34 +117,34 @@ export default defineConfig(() => {
     },
     plugins: [
       silenceVendorSourcemapWarnings(),
-      analog({
-        nitro: {
-          alias: {
-            '@analog-tools/auth': resolve(
-              __dirname,
-              '../../packages/auth/src/index.ts',
-            ),
-            '@analog-tools/auth/angular': resolve(
-              __dirname,
-              '../../packages/auth-angular/src/index.ts',
-            ),
-            '@analog-tools/session': resolve(
-              __dirname,
-              '../../packages/session/src/index.ts',
-            ),
-            '@analog-tools/inject': resolve(
-              __dirname,
-              '../../packages/inject/src/index.ts',
-            ),
-            '@analog-tools/logger': resolve(
-              __dirname,
-              '../../packages/logger/src/index.ts',
-            ),
-          },
-          routeRules: {
-            '/': {
-              prerender: false,
-            },
+      analog(),
+      angular(),
+      nitro({
+        alias: {
+          '@analog-tools/auth': resolve(
+            __dirname,
+            '../../packages/auth/src/index.ts',
+          ),
+          '@analog-tools/auth/angular': resolve(
+            __dirname,
+            '../../packages/auth-angular/src/index.ts',
+          ),
+          '@analog-tools/session': resolve(
+            __dirname,
+            '../../packages/session/src/index.ts',
+          ),
+          '@analog-tools/inject': resolve(
+            __dirname,
+            '../../packages/inject/src/index.ts',
+          ),
+          '@analog-tools/logger': resolve(
+            __dirname,
+            '../../packages/logger/src/index.ts',
+          ),
+        },
+        routeRules: {
+          '/': {
+            prerender: false,
           },
         },
       }),
