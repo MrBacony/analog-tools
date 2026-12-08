@@ -215,7 +215,45 @@ describe('library generator', () => {
     );
   });
 
-  it('should add liveReload with mode check when analog has no options', async () => {
+  const setAnalogVersion = (version: string) =>
+    tree.write(
+      'package.json',
+      JSON.stringify({ devDependencies: { '@analogjs/platform': version } })
+    );
+
+  it('should not add liveReload for Analog 3', async () => {
+    setAnalogVersion('^3.0.1');
+    tree.write(
+      `apps/${options.project}/vite.config.ts`,
+      `import { defineConfig } from 'vite';
+       import analog from '@analogjs/platform';
+
+       export default defineConfig(({ mode }) => ({
+         plugins: [
+           analog(),
+         ],
+       }));`
+    );
+    await libraryGenerator(tree, { ...options, pages: true });
+    const viteConfigContent = tree
+      .read(`apps/${options.project}/vite.config.ts`)
+      ?.toString('utf-8');
+    expect(viteConfigContent).not.toContain('liveReload');
+    expect(viteConfigContent).toContain(
+      `additionalPagesDirs: ['/libs/${options.name}/src/pages']`
+    );
+  });
+
+  it('should not add liveReload when the Analog version is unknown', async () => {
+    await libraryGenerator(tree, { ...options, pages: true });
+    const viteConfigContent = tree
+      .read(`apps/${options.project}/vite.config.ts`)
+      ?.toString('utf-8');
+    expect(viteConfigContent).not.toContain('liveReload');
+  });
+
+  it('should add liveReload with mode check for Analog 2 when analog has no options', async () => {
+    setAnalogVersion('^2.5.0');
     tree.write(
       `apps/${options.project}/vite.config.ts`,
       `import { defineConfig } from 'vite';
@@ -235,7 +273,8 @@ describe('library generator', () => {
     expect(viteConfigContent).toContain(`liveReload: mode !== 'production'`);
   });
 
-  it('should add liveReload as true when analog has existing options', async () => {
+  it('should add liveReload as true for Analog 2 when analog has existing options', async () => {
+    setAnalogVersion('^2.5.0');
     tree.write(
       `apps/${options.project}/vite.config.ts`,
       `import { defineConfig } from 'vite';
@@ -258,7 +297,8 @@ describe('library generator', () => {
     expect(viteConfigContent).toContain(`ssr: true`);
   });
 
-  it('should not add liveReload when it already exists', async () => {
+  it('should not add liveReload for Analog 2 when it already exists', async () => {
+    setAnalogVersion('^2.5.0');
     tree.write(
       `apps/${options.project}/vite.config.ts`,
       `import { defineConfig } from 'vite';

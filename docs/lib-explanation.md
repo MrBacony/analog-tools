@@ -219,7 +219,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       analog({
-        liveReload: true,
         additionalPagesDirs: [
           '/libs/reference/src/pages',  // Add library pages
         ],

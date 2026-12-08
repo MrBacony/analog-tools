@@ -122,13 +122,14 @@ export function findViteConfigPath(
 export function updateViteConfig(
   content: string,
   libSrcRoot: string,
-  options: { addPages?: boolean; addApi?: boolean } = {}
+  options: { addPages?: boolean; addApi?: boolean; addLiveReload?: boolean } = {}
 ): string {
   let updatedContent = content;
 
   // Default to adding both if not specified
   const shouldAddPages = options.addPages !== false;
   const shouldAddApi = options.addApi !== false;
+  const shouldAddLiveReload = options.addLiveReload === true;
 
   // Ensure paths use forward slashes (relative paths, no leading /)
   const pagesDir = path.join(libSrcRoot, 'pages').replace(/\\/g, '/');
@@ -224,7 +225,9 @@ export function updateViteConfig(
   if (isEmpty) {
     // Start fresh with new options
     const newOptions: string[] = [];
-    newOptions.push(`liveReload: mode !== 'production'`);
+    if (shouldAddLiveReload) {
+      newOptions.push(`liveReload: mode !== 'production'`);
+    }
     if (shouldAddPages) {
       newOptions.push(`additionalPagesDirs: [${pagesDirFormatted}]`);
     }
@@ -248,7 +251,7 @@ export function updateViteConfig(
     const hasLiveReload = /liveReload\s*:/.test(innerContent);
 
     // Add liveReload if not present
-    if (!hasLiveReload) {
+    if (shouldAddLiveReload && !hasLiveReload) {
       const trimmedInner = innerContent.trim();
       const needsComma = trimmedInner.length > 0 && !trimmedInner.endsWith(',');
       newAnalogContent = `{\n${innerContent}${needsComma ? ',' : ''}\n        liveReload: true\n      }`;

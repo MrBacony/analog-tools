@@ -11,6 +11,7 @@ import { LibraryGeneratorSchema } from './schema';
 import { findViteConfigPath, updateViteConfig } from './utils/vite-config';
 import { updateTsConfigBase } from './utils/tsconfig';
 import { patchTailwindImport } from './utils/tailwind';
+import { getAnalogMajorVersion } from './utils/workspace';
 
 export async function libraryGenerator(
   tree: Tree,
@@ -177,6 +178,7 @@ export async function libraryGenerator(
     logger.info(`Updating ${viteConfigPath}...`);
     const viteConfigContent = tree.read(viteConfigPath)?.toString('utf-8');
     if (viteConfigContent) {
+      const analogMajorVersion = getAnalogMajorVersion(tree);
       const updatedViteConfig = updateViteConfig(
         viteConfigContent,
         libSourceRoot,
@@ -186,6 +188,8 @@ export async function libraryGenerator(
           // Add API if either api or trpc is enabled
           addApi:
             normalizedOptions.api === true || normalizedOptions.trpc === true,
+          // Analog 3 moved liveReload to angular(), where it is on in dev by default
+          addLiveReload: analogMajorVersion !== null && analogMajorVersion < 3,
         }
       );
       tree.write(viteConfigPath, updatedViteConfig);
