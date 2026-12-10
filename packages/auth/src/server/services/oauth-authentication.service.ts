@@ -500,37 +500,13 @@ export class OAuthAuthenticationService {
     nonce: string,
     accessToken: string
   ): Promise<JWTPayload> {
-    const config = await this.getOpenIDConfiguration();
-
-    if (!config.jwks_uri) {
-      throw createError({
-        statusCode: 500,
-        message: 'OpenID configuration is missing jwks_uri; cannot verify ID token',
-      });
-    }
-
-    // Only a localhost issuer (development) may use cleartext http; a production
-    // (https) issuer must never fetch signing keys over http, even for localhost.
+    const jwks = await this.getJwks();
     const configuredIssuer = this.getConfigValue('issuer');
-    const issuerUrl = assertSecureUrl(configuredIssuer, 'OAuth issuer', true);
-    const allowInsecureLocalhost =
-      issuerUrl.protocol === 'http:' && isLocalDevHost(issuerUrl.hostname);
-
-    const jwksUrl = assertSecureUrl(
-      config.jwks_uri,
-      'jwks_uri',
-      allowInsecureLocalhost
-    );
-
-    if (!this.jwks || this.jwksUri !== config.jwks_uri) {
-      this.jwks = createRemoteJWKSet(jwksUrl);
-      this.jwksUri = config.jwks_uri;
-    }
 
     let payload: JWTPayload;
     let protectedHeader: { alg: string };
     try {
-      ({ payload, protectedHeader } = await jwtVerify(idToken, this.jwks, {
+      ({ payload, protectedHeader } = await jwtVerify(idToken, jwks, {
         // Trust anchor is the configured issuer, never the fetched metadata.
         // Accept every trailing-slash variant of the configured issuer so an
         // id_token `iss` from both slash-preferring providers (Auth0) and
@@ -568,6 +544,64 @@ export class OAuthAuthenticationService {
     }
 
     return payload;
+  }
+
+  /**
+   * Verify a JWT access token presented as `Authorization: Bearer` by a
+   * native client: signature via the provider JWKS, `iss`, `exp`/`nbf` and
+   * `aud` against `bearerAudience`. Returns the verified claims, or `null` when
+   * bearer authentication is disabled or the token is invalid.
+   */
+  async verifyAccessToken(token: string): Promise<JWTPayload | null> {
+    const audience = this.config.bearerAudience;
+    if (!audience) {
+      return null;
+    }
+
+    const jwks = await this.getJwks();
+    try {
+      const { payload } = await jwtVerify(token, jwks, {
+        issuer: issuerVariants(this.getConfigValue('issuer')),
+        audience,
+        // jose only checks exp when present; a token without it never expires.
+        requiredClaims: ['exp', 'sub'],
+      });
+      return payload;
+    } catch (error) {
+      this.logger.warn('Bearer token verification failed', error);
+      return null;
+    }
+  }
+
+  private async getJwks(): Promise<ReturnType<typeof createRemoteJWKSet>> {
+    const config = await this.getOpenIDConfiguration();
+
+    if (!config.jwks_uri) {
+      throw createError({
+        statusCode: 500,
+        message: 'OpenID configuration is missing jwks_uri; cannot verify tokens',
+      });
+    }
+
+    // Only a localhost issuer (development) may use cleartext http; a production
+    // (https) issuer must never fetch signing keys over http, even for localhost.
+    const configuredIssuer = this.getConfigValue('issuer');
+    const issuerUrl = assertSecureUrl(configuredIssuer, 'OAuth issuer', true);
+    const allowInsecureLocalhost =
+      issuerUrl.protocol === 'http:' && isLocalDevHost(issuerUrl.hostname);
+
+    const jwksUrl = assertSecureUrl(
+      config.jwks_uri,
+      'jwks_uri',
+      allowInsecureLocalhost
+    );
+
+    if (!this.jwks || this.jwksUri !== config.jwks_uri) {
+      this.jwks = createRemoteJWKSet(jwksUrl);
+      this.jwksUri = config.jwks_uri;
+    }
+
+    return this.jwks;
   }
 
   /**

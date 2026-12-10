@@ -92,6 +92,12 @@ describe('useAnalogAuthMiddleware over HTTP (real h3)', () => {
     expect(body).not.toContain('500');
   });
 
+  it('answers 401 for an unauthenticated request with an Authorization header', async () => {
+    const { status } = await request({ authorization: 'Bearer expired' });
+
+    expect(status).toBe(401);
+  });
+
   it('keeps the redirect to the login page for browser navigations', async () => {
     const { status, location } = await request();
 

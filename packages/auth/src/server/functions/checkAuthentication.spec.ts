@@ -13,6 +13,7 @@ describe('checkAuthentication', () => {
     mockAuthService = {
       initSession: vi.fn().mockResolvedValue(undefined),
       isAuthenticated: vi.fn().mockResolvedValue(true),
+      getConfig: vi.fn().mockReturnValue({}),
     } as unknown as OAuthAuthenticationService;
     registerMockService(OAuthAuthenticationService, mockAuthService);
     registerMockService(LoggerService, { forContext: vi.fn() });

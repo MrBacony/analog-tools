@@ -27,6 +27,7 @@ async function startServer(): Promise<{ baseUrl: string; server: Server }> {
     initSession: (event: H3Event) =>
       useSession(event, { store, secret: 'test-secret', name: 'sid' }),
     isUnprotectedRoute: () => false,
+    getConfig: () => ({}),
     isAuthenticated: vi.fn().mockResolvedValue(false),
     getAuthorizationUrl: async ({ state }: { state: string }) =>
       `https://idp.example/authorize?state=${state}`,

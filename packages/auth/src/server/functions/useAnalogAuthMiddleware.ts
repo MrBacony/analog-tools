@@ -28,19 +28,19 @@ export async function useAnalogAuthMiddleware(event: H3Event) {
     return;
   }
 
-  await authService.initSession(event);
   if (await checkAuthentication(event)) {
     return;
   }
 
-  // Not authenticated: API calls (fetch=true from the HTTP interceptor) receive
-  // a 401 they can handle; browser navigations are sent to the login page.
+  // Not authenticated: API calls (fetch=true from the HTTP interceptor, or any
+  // request carrying an Authorization header, e.g. native apps) receive a 401
+  // they can handle; browser navigations are sent to the login page.
   //
   // This must remain an h3 error. h3 derives the HTTP status only from its own
   // error class; any other error object reaches the default error handler as
   // unhandled and is answered with 500, so the client never sees the 401 its
   // interceptor redirects on.
-  if (getHeader(event, 'fetch') === 'true') {
+  if (getHeader(event, 'fetch') === 'true' || getHeader(event, 'authorization')) {
     throw createError({
       statusCode: 401,
       statusMessage: 'Unauthorized',
