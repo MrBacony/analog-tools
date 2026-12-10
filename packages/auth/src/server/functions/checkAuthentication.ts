@@ -1,13 +1,10 @@
-import { getHeader, H3Event } from 'h3';
+import { H3Event } from 'h3';
 import type { JWTPayload } from 'jose';
 import { inject } from '@analog-tools/inject';
 import { OAuthAuthenticationService } from '../services/oauth-authentication.service';
+import { getBearerToken } from '../utils/getBearerToken';
 
 const BEARER_CLAIMS_KEY = '__analog_auth_bearer_claims__';
-
-function getBearerToken(event: H3Event): string | undefined {
-  return getHeader(event, 'authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
-}
 
 /**
  * Check whether the request is authenticated. With `bearerAudience`
