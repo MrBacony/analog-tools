@@ -43,7 +43,7 @@ export async function useAnalogAuthMiddleware(event: H3Event) {
   // error class; any other error object reaches the default error handler as
   // unhandled and is answered with 500, so the client never sees the 401 its
   // interceptor redirects on.
-  if (getHeader(event, 'fetch') === 'true' || getBearerToken(event)) {
+  if (getHeader(event, 'fetch') === 'true' || getBearerToken(event) !== undefined) {
     throw createError({
       statusCode: 401,
       statusMessage: 'Unauthorized',

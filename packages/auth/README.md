@@ -219,7 +219,7 @@ unprotectedRoutes: [
 | `'/api/public/*'` | `/api/public/` | No | Only trailing slash, no content |
 | `'/api/public/*'` | `/api/public/data` | Yes | Has content after prefix |
 
-All routes not listed in `unprotectedRoutes` require a valid session. Unauthenticated browser requests get redirected to `/api/auth/login`. API requests (with `fetch: 'true'` header) receive a 401 response.
+All routes not listed in `unprotectedRoutes` require a valid session. Unauthenticated browser requests get redirected to `/api/auth/login`. API requests (with a `fetch: 'true'` header or an `Authorization: Bearer` token) receive a 401 response.
 
 ### Static Assets
 
@@ -293,7 +293,7 @@ export const authConfig: AnalogAuthConfig = {
 };
 ```
 
-For a request with a bearer token, `checkAuthentication` (and therefore the middleware and your tRPC procedures) verifies the token as a JWT access token instead of reading the session: signature via the provider JWKS, `iss` against `issuer`, `exp`/`nbf`, and `aud` against `bearerAudience`. No session or cookie is created. An invalid token answers `401`, never a login redirect.
+For a request with a bearer token, `checkAuthentication` (and therefore the middleware and your tRPC procedures) verifies the token as a JWT access token instead of reading the session: signature via the provider JWKS, `iss` against `issuer`, `exp`/`nbf`, and `aud` against `bearerAudience`. No session or cookie is created. An invalid, empty or malformed bearer token answers `401`, never a login redirect, even if the request also carries a valid session cookie.
 
 Read the verified claims in your handlers with `getBearerClaims`:
 
@@ -311,7 +311,7 @@ export default defineEventHandler((event) => {
 **Provider setup:**
 - Register a separate **public** client for the app (no client secret, PKCE required) with its custom-scheme or universal-link redirect URI.
 - The provider must issue **JWT** access tokens with your API identifier in `aud`. Auth0: create an API and request `audience=<API identifier>`. Keycloak: add an audience mapper to the app's client scope. Opaque access tokens are not supported.
-- Use an API identifier for `bearerAudience`, never a client ID: an ID token carries the client ID as `aud` and must not pass as an access token.
+- Use an API identifier for `bearerAudience`, never a client ID. ID tokens are rejected only because their `aud` is the client ID, so do not let the provider add the API identifier to ID tokens (Keycloak: keep *Add to ID token* off on the audience mapper).
 - Every token for that audience is accepted, including machine-to-machine tokens. Check scopes or roles in your handlers if that matters.
 
 The app stores tokens in the Keychain/Keystore and refreshes them directly at the provider; the `/api/auth/*` routes are for the browser flow only.

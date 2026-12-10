@@ -50,6 +50,14 @@ function assertSecureUrl(
   return url;
 }
 
+// jose errors carry the token claims (e.g. JWTExpired.payload), which hold
+// personal data; log only the failure reason.
+function joseFailureReason(error: unknown): { code?: string; message?: string } {
+  return error instanceof Error
+    ? { code: (error as { code?: string }).code, message: error.message }
+    : {};
+}
+
 function normalizeIssuer(issuer: string): string {
   return issuer.replace(/\/+$/, '');
 }
@@ -515,7 +523,7 @@ export class OAuthAuthenticationService {
         audience: this.getConfigValue('clientId'),
       }));
     } catch (error) {
-      this.logger.error('ID token validation failed', error);
+      this.logger.error('ID token validation failed', joseFailureReason(error));
       throw createError({ statusCode: 401, message: AUTH_FAILED_MESSAGE });
     }
 
@@ -559,18 +567,24 @@ export class OAuthAuthenticationService {
     }
 
     const jwks = await this.getJwks();
+    let payload: JWTPayload;
     try {
-      const { payload } = await jwtVerify(token, jwks, {
+      ({ payload } = await jwtVerify(token, jwks, {
         issuer: issuerVariants(this.getConfigValue('issuer')),
         audience,
         // jose only checks exp when present; a token without it never expires.
-        requiredClaims: ['exp', 'sub'],
-      });
-      return payload;
+        requiredClaims: ['exp'],
+      }));
     } catch (error) {
-      this.logger.warn('Bearer token verification failed', error);
+      this.logger.warn('Bearer token verification failed', joseFailureReason(error));
       return null;
     }
+
+    if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
+      this.logger.warn('Bearer token is missing a string subject');
+      return null;
+    }
+    return payload;
   }
 
   private async getJwks(): Promise<ReturnType<typeof createRemoteJWKSet>> {

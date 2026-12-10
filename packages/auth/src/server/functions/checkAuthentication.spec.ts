@@ -14,6 +14,7 @@ describe('checkAuthentication', () => {
       initSession: vi.fn().mockResolvedValue(undefined),
       isAuthenticated: vi.fn().mockResolvedValue(true),
       getConfig: vi.fn().mockReturnValue({}),
+      verifyAccessToken: vi.fn().mockResolvedValue(null),
     } as unknown as OAuthAuthenticationService;
     registerMockService(OAuthAuthenticationService, mockAuthService);
     registerMockService(LoggerService, { forContext: vi.fn() });
@@ -34,6 +35,18 @@ describe('checkAuthentication', () => {
     (mockAuthService.isAuthenticated as Mock).mockResolvedValueOnce('result');
     const result = await checkAuthentication(mockEvent);
     expect(result).toBe('result');
+  });
+
+  it('verifies a malformed bearer header instead of falling back to the session', async () => {
+    (mockAuthService.getConfig as Mock).mockReturnValue({ bearerAudience: 'api' });
+    const event = {
+      node: { req: { headers: { authorization: 'Bearer a b' } } },
+      context: {},
+    } as unknown as H3Event;
+
+    expect(await checkAuthentication(event)).toBe(false);
+    expect(mockAuthService.verifyAccessToken).toHaveBeenCalledWith('a b');
+    expect(mockAuthService.initSession).not.toHaveBeenCalled();
   });
 
   it('should propagate errors from initSession', async () => {

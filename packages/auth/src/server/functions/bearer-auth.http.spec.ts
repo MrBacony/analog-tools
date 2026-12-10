@@ -98,10 +98,9 @@ describe('bearer authentication over HTTP (real h3 + jose)', () => {
     claims: Record<string, unknown> = {},
     { key = signingKey, audience = AUDIENCE, expiresIn = '5m' } = {}
   ): Promise<string> {
-    return new SignJWT(claims)
+    return new SignJWT({ sub: 'user-1', ...claims })
       .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
       .setIssuer(issuer)
-      .setSubject('user-1')
       .setAudience(audience)
       .setIssuedAt()
       .setExpirationTime(expiresIn)
@@ -132,7 +131,9 @@ describe('bearer authentication over HTTP (real h3 + jose)', () => {
     ['a token for another audience (e.g. an ID token)', () => sign({}, { audience: 'web-client' })],
     ['an expired token', () => sign({}, { expiresIn: '-1m' })],
     ['a token signed by a foreign key', () => sign({}, { key: foreignKey })],
+    ['a token with a non-string subject', () => sign({ sub: 7 })],
     ['a malformed token', async () => 'not-a-jwt'],
+    ['an empty token', async () => ''],
   ])('answers 401 (no login redirect) for %s', async (_label, makeToken) => {
     const { status, setCookie } = await get(await makeToken());
 

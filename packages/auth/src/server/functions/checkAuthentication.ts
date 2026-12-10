@@ -17,7 +17,7 @@ export async function checkAuthentication(event: H3Event): Promise<boolean> {
   const token = authService.getConfig().bearerAudience
     ? getBearerToken(event)
     : undefined;
-  if (token) {
+  if (token !== undefined) {
     const claims = await authService.verifyAccessToken(token);
     if (claims) {
       event.context[BEARER_CLAIMS_KEY] = claims;
