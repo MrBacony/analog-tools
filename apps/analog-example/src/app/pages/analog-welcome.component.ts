@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { shareReplay, Subject, switchMap, take } from 'rxjs';
+import { shareReplay, startWith, Subject, switchMap, take } from 'rxjs';
 import { Note } from '../../note';
 import { AuthService } from '@analog-tools/auth/angular';
 import { RouterLink } from '@angular/router';
@@ -132,6 +132,7 @@ export class AnalogWelcomeComponent {
   private authClient = inject(AuthService);
   public triggerRefresh$ = new Subject<void>();
   public notes$ = this.triggerRefresh$.pipe(
+    startWith(undefined),
     switchMap(() => this.http.get<Note[]>('/api/v1/notes')),
     shareReplay(1)
   );
@@ -145,16 +146,12 @@ export class AnalogWelcomeComponent {
     return user ? JSON.stringify(user, null, 2) : 'No user data available';
   });
 
-  constructor() {
-    this.triggerRefresh$.next();
-  }
-
   public noteTrackBy = (index: number, note: Note) => {
     return note.id;
   };
 
   public addNote(form: NgForm) {
-    if (!form.valid) {
+    if (!form.valid || !this.newNote.trim()) {
       form.form.markAllAsTouched();
       return;
     }
