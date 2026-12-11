@@ -6,8 +6,6 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 analog-tools is a collection of utilities and libraries for [AnalogJS](https://analogjs.org) fullstack meta-framework applications. The project is an Nx monorepo providing authentication, session management, logging, and dependency injection capabilities.
 
-**⚠️ Early Development Stage**: Breaking changes may happen frequently as APIs evolve.
-
 ## Available Packages
 
 - `@analog-tools/auth` - OAuth 2.0/OIDC authentication for server-side (h3/Nitro)
@@ -191,7 +189,6 @@ Uses Angular 19+ signals and modern patterns:
 - `authGuard` - Route guard for protected routes
 - `roleGuard` - Route guard for role-based access
 - `authInterceptor` - HTTP interceptor for request context
-- tRPC integration via `createTrpcClientWithAuth()`
 
 ### Logger Architecture
 

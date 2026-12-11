@@ -4,7 +4,6 @@ export interface LibraryGeneratorSchema {
   pages?: boolean;
   api?: boolean;
   contentRoutes?: boolean;
-  trpc?: boolean;
   skipExamples?: boolean;
   componentPrefix?: string;
   patchTailwind?: boolean;

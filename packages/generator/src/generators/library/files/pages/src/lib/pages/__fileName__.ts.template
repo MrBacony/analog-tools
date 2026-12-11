@@ -1,25 +1,4 @@
-<% if (trpc) { %>import { Component, input } from '@angular/core';
-
-@Component({
-  selector: '<%= componentPrefix %>-<%= fileName %>',
-  standalone: true,
-  template: `
-    <div class="flex flex-col gap-4">
-      <h1><%= className %></h1>
-      <p>This is an Example Page</p>
-
-      @for (item of items(); track item) {
-        <div class="item">
-          <p>{{ item }}</p>
-        </div>
-      }
-    </div>
-  `,
-})
-export class <%= className %>Component {
-  items = input<string[]>([]);
-}
-<% } else if (api) { %>import { Component, resource, inject } from '@angular/core';
+<% if (api) { %>import { Component, resource, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { lastValueFrom } from 'rxjs';
 import type { ExampleMessage } from '../../models/example-message';

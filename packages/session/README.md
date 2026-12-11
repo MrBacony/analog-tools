@@ -1,7 +1,5 @@
 # @analog-tools/session
 
-> **Early Development Stage** -- Breaking changes may happen frequently as APIs evolve.
-
 Session management for H3-based applications (AnalogJS, Nitro, Nuxt). Uses a functional API with direct [unstorage](https://unstorage.unjs.io) integration for pluggable storage backends.
 
 [![npm version](https://img.shields.io/npm/v/@analog-tools/session.svg)](https://www.npmjs.com/package/@analog-tools/session)

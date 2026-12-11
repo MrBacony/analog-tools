@@ -89,6 +89,25 @@ export type AnalogAuthConfig = {
   scope: string;
   callbackUri: string;
 
+  /**
+   * Enables `Authorization: Bearer <access token>` authentication for native
+   * clients (mobile apps) that run their own OAuth flow. Requests carrying a
+   * bearer token are verified as JWT access tokens (provider JWKS, `iss`,
+   * `exp`) whose `aud` must match this value, without touching the session.
+   * Use your API identifier here, never a client ID. Unset: bearer tokens are
+   * not accepted.
+   */
+  bearerAudience?: string | string[];
+
+  /**
+   * Client IDs allowed to call with a bearer token, matched against the
+   * token's `azp` (or RFC 9068 `client_id`) claim: the native app's client,
+   * not the web client. Required when `bearerAudience` is set, so tokens other
+   * applications or machine-to-machine clients obtain for the same API are
+   * rejected.
+   */
+  bearerClientIds?: string[];
+
   tokenRefreshApiKey?: string;
   unprotectedRoutes?: string[];
   logoutUrl?: string;

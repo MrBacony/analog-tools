@@ -21,7 +21,6 @@ export default [
             '@angular/core',
             '@angular/common',
             '@angular/router',
-            '@trpc/client',
             'rxjs',
           ],
         },
