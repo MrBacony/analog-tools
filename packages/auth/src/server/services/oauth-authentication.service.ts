@@ -382,7 +382,6 @@ export class OAuthAuthenticationService {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private async getUserInfo(accessToken: string, maxRetries = 3): Promise<any> {
     const config = await this.getOpenIDConfiguration();
-    let lastError: Error | null = null;
 
     // Retry logic for network issues
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -446,8 +445,6 @@ export class OAuthAuthenticationService {
 
         return userData;
       } catch (error: unknown) {
-        lastError = error as Error;
-
         // Don't retry certain errors like invalid token
         if (
           error instanceof Error &&
@@ -483,7 +480,7 @@ export class OAuthAuthenticationService {
           throw createError({
             statusCode: 500,
             message: 'Failed to get user info after multiple attempts',
-            cause: lastError,
+            cause: error,
           });
         }
       }

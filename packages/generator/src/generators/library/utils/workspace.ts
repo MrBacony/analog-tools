@@ -71,3 +71,17 @@ export function getWorkspaceScope(tree: Tree): string | null {
   );
   return null;
 }
+
+/**
+ * Returns the major version of `@analogjs/platform` declared in the root
+ * package.json, or null when it is missing or not a semver range.
+ */
+export function getAnalogMajorVersion(tree: Tree): number | null {
+  if (!tree.exists('package.json')) {
+    return null;
+  }
+  const { dependencies = {}, devDependencies = {} } = readJson(tree, 'package.json');
+  const range = dependencies['@analogjs/platform'] ?? devDependencies['@analogjs/platform'];
+  const major = typeof range === 'string' ? range.match(/\d+/) : null;
+  return major ? Number(major[0]) : null;
+}

@@ -1,7 +1,5 @@
 # @analog-tools/auth
 
-> **Early Development Stage** - Breaking changes may happen frequently as APIs evolve. Pin to specific versions in production.
-
 OAuth 2.0/OpenID Connect authentication for [AnalogJS](https://analogjs.org) applications using a Backend-for-Frontend (BFF) pattern. Tokens are stored server-side only and never exposed to the browser.
 
 [![npm version](https://img.shields.io/npm/v/@analog-tools/auth.svg)](https://www.npmjs.com/package/@analog-tools/auth)

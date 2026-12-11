@@ -8,7 +8,7 @@ import {
   withInterceptors,
 } from '@angular/common/http';
 import { provideClientHydration } from '@angular/platform-browser';
-import { provideFileRouter, requestContextInterceptor } from '@analogjs/router';
+import { provideFileRouter } from '@analogjs/router';
 
 import { authInterceptor, provideAuthClient } from '@analog-tools/auth/angular';
 
@@ -20,7 +20,7 @@ export const appConfig: ApplicationConfig = {
     provideAuthClient(),
     provideHttpClient(
       withFetch(),
-      withInterceptors([requestContextInterceptor, authInterceptor])
+      withInterceptors([authInterceptor])
     ),
   ],
 };

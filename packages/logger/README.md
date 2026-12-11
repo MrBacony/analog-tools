@@ -1,7 +1,5 @@
 # @analog-tools/logger
 
-> **Early Development Stage** -- Breaking changes may happen frequently as the APIs evolve.
-
 Structured logging for AnalogJS, Nitro, and H3-based server applications. Provides context-based child loggers, log deduplication, error serialization with circular reference handling, and pluggable output formatters (console with ANSI colors, JSON for log aggregation, or custom).
 
 [![npm version](https://img.shields.io/npm/v/@analog-tools/logger.svg)](https://www.npmjs.com/package/@analog-tools/logger)

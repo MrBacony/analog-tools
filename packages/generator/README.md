@@ -1,7 +1,5 @@
 # @analog-tools/generator
 
-> **Early Development Stage** -- Breaking changes may happen frequently as APIs evolve.
-
 Nx code generators for scaffolding [AnalogJS](https://analogjs.org) libraries, API routes, and authentication setup within an Nx monorepo.
 
 [![npm version](https://img.shields.io/npm/v/@analog-tools/generator.svg)](https://www.npmjs.com/package/@analog-tools/generator)

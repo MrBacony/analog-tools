@@ -196,7 +196,6 @@ describe('Async Injection Support', () => {
   describe('ServiceRegistry.registerAsync', () => {
     it('should eagerly initialize service during registration', async () => {
       const service = AsyncService;
-      let initialized = false;
 
       registry.register(service);
       const instance = registry.getService(service);
@@ -207,9 +206,6 @@ describe('Async Injection Support', () => {
       // registerAsync should initialize it
       await registry.registerAsync(service);
       expect(instance?.initialized).toBe(true);
-      initialized = true;
-
-      expect(initialized).toBe(true);
     });
 
     it('should handle services without initializeAsync', async () => {
