@@ -24,7 +24,6 @@ OAuth 2.0/OpenID Connect authentication for [AnalogJS](https://analogjs.org) app
   - [Setup](#setup)
   - [AuthService API](#authservice-api)
   - [Route Guards](#route-guards)
-  - [tRPC Integration](#trpc-integration)
 - [Security](#security)
 - [Vite Configuration](#vite-configuration)
 - [Troubleshooting](#troubleshooting)
@@ -295,7 +294,7 @@ export const authConfig: AnalogAuthConfig = {
 };
 ```
 
-For a request with a bearer token, `checkAuthentication` (and therefore the middleware and your tRPC procedures) verifies the token as a JWT access token instead of reading the session: signature via the provider JWKS, `iss` against `issuer`, `exp`/`nbf`, `aud` against `bearerAudience`, and `azp` (or `client_id`) against `bearerClientIds`. No session or cookie is created. An invalid, empty or malformed bearer token answers `401`, never a login redirect, even if the request also carries a valid session cookie.
+For a request with a bearer token, `checkAuthentication` (and therefore the middleware) verifies the token as a JWT access token instead of reading the session: signature via the provider JWKS, `iss` against `issuer`, `exp`/`nbf`, `aud` against `bearerAudience`, and `azp` (or `client_id`) against `bearerClientIds`. No session or cookie is created. An invalid, empty or malformed bearer token answers `401`, never a login redirect, even if the request also carries a valid session cookie.
 
 Read the verified claims in your handlers with `getBearerClaims`:
 
@@ -447,48 +446,6 @@ export const routeMeta = {
 ```
 
 The `authGuard` redirects to login if unauthenticated. The `roleGuard` redirects to `/access-denied` if the user lacks the required roles.
-
-### tRPC Integration
-
-The package provides `createTrpcClientWithAuth` to forward session cookies through tRPC calls:
-
-```typescript
-// src/trpc-client.ts
-import { createTrpcClient } from '@analogjs/trpc';
-import { inject } from '@angular/core';
-import { injectRequest } from '@analogjs/router/tokens';
-import { createTrpcClientWithAuth } from '@analog-tools/auth/angular';
-import { AppRouter } from './server/trpc/routers';
-
-export const { provideTrpcClient, TrpcClient, TrpcHeaders } =
-  createTrpcClient<AppRouter>({
-    url: '/api/trpc',
-  });
-
-export function injectTrpcClient() {
-  return createTrpcClientWithAuth(inject(TrpcClient), injectRequest(), TrpcHeaders);
-}
-```
-
-On the server side, use `checkAuthentication` in a tRPC middleware:
-
-```typescript
-// src/server/trpc/trpc.ts
-import { initTRPC, TRPCError } from '@trpc/server';
-import { checkAuthentication } from '@analog-tools/auth';
-
-const t = initTRPC.context<{ event: H3Event }>().create();
-
-const isAuthenticated = t.middleware(async ({ ctx, next }) => {
-  if (!(await checkAuthentication(ctx.event))) {
-    throw new TRPCError({ code: 'UNAUTHORIZED' });
-  }
-  return next({ ctx });
-});
-
-export const publicProcedure = t.procedure;
-export const protectedProcedure = t.procedure.use(isAuthenticated);
-```
 
 ## Security
 

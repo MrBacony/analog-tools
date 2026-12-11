@@ -18,7 +18,6 @@ export async function libraryGenerator(
 ) {
   const normalizedOptions: LibraryGeneratorSchema = {
     ...options,
-    trpc: options.trpc === true,
     api: options.api === true,
     skipExamples: options.skipExamples === true,
     pages: options.pages === true,
@@ -107,8 +106,8 @@ export async function libraryGenerator(
     );
   }
 
-  // Conditionally generate backend (api OR trpc)
-  if (normalizedOptions.api || normalizedOptions.trpc) {
+  // Conditionally generate backend
+  if (normalizedOptions.api) {
     generateFiles(
       tree,
       path.join(__dirname, 'files', 'backend'),
@@ -122,26 +121,6 @@ export async function libraryGenerator(
     generateFiles(
       tree,
       path.join(__dirname, 'files', 'api-example'),
-      projectRoot,
-      templateOptions
-    );
-  }
-
-  // Conditionally generate tRPC infrastructure
-  if (normalizedOptions.trpc) {
-    generateFiles(
-      tree,
-      path.join(__dirname, 'files', 'trpc-infrastructure'),
-      projectRoot,
-      templateOptions
-    );
-  }
-
-  // Conditionally generate tRPC routes handler
-  if (normalizedOptions.trpc) {
-    generateFiles(
-      tree,
-      path.join(__dirname, 'files', 'trpc-routes'),
       projectRoot,
       templateOptions
     );
@@ -183,9 +162,7 @@ export async function libraryGenerator(
         {
           // Add pages only if explicitly enabled
           addPages: normalizedOptions.pages === true,
-          // Add API if either api or trpc is enabled
-          addApi:
-            normalizedOptions.api === true || normalizedOptions.trpc === true,
+          addApi: normalizedOptions.api === true,
         }
       );
       tree.write(viteConfigPath, updatedViteConfig);

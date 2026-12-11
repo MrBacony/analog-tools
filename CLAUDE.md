@@ -197,7 +197,6 @@ Uses Angular 19+ signals and modern patterns:
 - `authGuard` - Route guard for protected routes
 - `roleGuard` - Route guard for role-based access
 - `authInterceptor` - HTTP interceptor for request context
-- tRPC integration via `createTrpcClientWithAuth()`
 
 ### Logger Architecture
 

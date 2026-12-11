@@ -1,22 +1,4 @@
-<% if (trpc) { %>import { Component, resource } from '@angular/core';
-import { injectTrpcLibClient } from '../../backend/trpc/trpc-client';
-import { lastValueFrom } from 'rxjs';
-import { <%= className %>Component } from '../../lib/pages/<%= fileName %>';
-
-@Component({
-  selector: '<%= componentPrefix %>-<%= fileName %>-index-page',
-  standalone: true,
-  imports: [<%= className %>Component],
-  template: `<<%= componentPrefix %>-<%= fileName %> [items]="<%= propertyName %>.value() ?? []" />`,
-})
-export default class <%= className %>IndexPageComponent {
-  private trpc = injectTrpcLibClient();
-
-  public <%= propertyName %> = resource({
-    loader: () => lastValueFrom(this.trpc.<%= propertyName %>.list.query()),
-  });
-}
-<% } else { %>import { Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { <%= className %>Component } from '../../lib/pages/<%= fileName %>';
 
 @Component({
@@ -26,4 +8,3 @@ import { <%= className %>Component } from '../../lib/pages/<%= fileName %>';
   template: `<<%= componentPrefix %>-<%= fileName %> />`,
 })
 export default class <%= className %>IndexPageComponent {}
-<% } %>

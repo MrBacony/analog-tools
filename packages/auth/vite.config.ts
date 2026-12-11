@@ -65,8 +65,6 @@ export default defineConfig(({ mode }) => ({
         '@angular/router',
         '@angular/common',
         'rxjs',
-        '@trpc/server',
-        '@trpc/client',
         /^@angular\/.*/, 'rxjs/operators',
         '@analog-tools/session',
         'path'

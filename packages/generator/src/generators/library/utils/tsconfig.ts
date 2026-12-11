@@ -43,8 +43,7 @@ export function updateTsConfigBase(
       // Add the main library path mapping
       paths[importPath] = [relativeLibIndexPath];
 
-      // Add the backend path mapping if api or trpc is enabled
-      if (options.api || options.trpc) {
+      if (options.api) {
         paths[backendImportPath] = [relativeBackendIndexPath];
       }
 
@@ -61,7 +60,7 @@ export function updateTsConfigBase(
       logger.info(
         `Updated ${tsConfigBasePath} with path mapping for ${importPath}`
       );
-      if (options.api || options.trpc) {
+      if (options.api) {
         logger.info(
           `Updated ${tsConfigBasePath} with path mapping for ${backendImportPath}`
         );

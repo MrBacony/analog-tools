@@ -18,8 +18,6 @@ export default defineConfig(({ mode }) => {
 
     ssr: {
       noExternal: [
-        '@analogjs/trpc',
-        '@trpc/server',
         '@analog-tools/auth',
         '@analog-tools/inject',
         '@analog-tools/logger',
@@ -47,10 +45,6 @@ export default defineConfig(({ mode }) => {
             '@analog-tools/auth': resolve(
               __dirname,
               '../../packages/auth/src/index.ts',
-            ),
-            '@analog-tools/auth/trpc': resolve(
-              __dirname,
-              '../../packages/auth-angular/src/trpc/index.ts',
             ),
             '@analog-tools/auth/angular': resolve(
               __dirname,

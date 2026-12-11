@@ -1,1 +1,0 @@
-<% if (trpc) { %>export * from './backend/trpc/trpc-client';<% } %>
