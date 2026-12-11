@@ -18,6 +18,7 @@ OAuth 2.0/OpenID Connect authentication for [AnalogJS](https://analogjs.org) app
   - [File Type Whitelist](#file-type-whitelist)
   - [User Data Handling](#user-data-handling)
 - [Built-in Routes](#built-in-routes)
+- [Native Mobile Clients](#native-mobile-clients)
 - [Token Refresh](#token-refresh)
 - [Angular Client Integration](#angular-client-integration)
   - [Setup](#setup)
@@ -115,6 +116,8 @@ The `AnalogAuthConfig` type accepts these options:
 | `sessionStorage` | `SessionStorageConfig` | Yes | Session storage configuration (see below) |
 | `audience` | `string` | No | API audience identifier (required by some providers like Auth0) |
 | `unprotectedRoutes` | `string[]` | No | Routes that bypass authentication |
+| `bearerAudience` | `string \| string[]` | No | Accept `Authorization: Bearer` JWT access tokens whose `aud` matches (native apps, see [Native Mobile Clients](#native-mobile-clients)) |
+| `bearerClientIds` | `string[]` | With `bearerAudience` | Client IDs of the native apps allowed to send bearer tokens, matched against the token's `azp` (or `client_id`) |
 | `tokenRefreshApiKey` | `string` | No | API key for the `/api/auth/refresh-tokens` endpoint |
 | `logoutUrl` | `string` | No | URL to redirect to after OAuth provider logout |
 | `singleSessionPerUser` | `boolean` | No | If `true`, successful login invalidates other authenticated sessions for the same user (default: `false`) |
@@ -217,7 +220,7 @@ unprotectedRoutes: [
 | `'/api/public/*'` | `/api/public/` | No | Only trailing slash, no content |
 | `'/api/public/*'` | `/api/public/data` | Yes | Has content after prefix |
 
-All routes not listed in `unprotectedRoutes` require a valid session. Unauthenticated browser requests get redirected to `/api/auth/login`. API requests (with `fetch: 'true'` header) receive a 401 response.
+All routes not listed in `unprotectedRoutes` require a valid session. Unauthenticated browser requests get redirected to `/api/auth/login`. API requests (with a `fetch: 'true'` header or an `Authorization: Bearer` token) receive a 401 response.
 
 ### Static Assets
 
@@ -272,6 +275,48 @@ The middleware automatically registers these routes under `/api/auth/`:
 *The refresh-tokens endpoint uses API key auth rather than session auth.
 
 > `redirect_uri` on `/api/auth/login` is treated as the **post-login app target path** (for example `/dashboard`), not as an OAuth callback override. This keeps the OAuth callback host stable and prevents session/state mismatches across hosts like `[::1]` vs `localhost`.
+
+## Native Mobile Clients
+
+Native apps (iOS, Android, React Native, Capacitor, …) cannot use the cookie-based BFF flow. They run the OAuth Authorization Code flow with PKCE themselves (RFC 8252, e.g. with [AppAuth](https://appauth.io)) and send the access token to your Analog endpoints:
+
+```http
+GET /api/v1/notes
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
+```
+
+Enable it by setting `bearerAudience` to your API identifier and `bearerClientIds` to the client ID of the native app:
+
+```typescript
+export const authConfig: AnalogAuthConfig = {
+  // ...existing web config
+  bearerAudience: 'https://api.example.com',
+  bearerClientIds: ['YOUR_NATIVE_APP_CLIENT_ID'],
+};
+```
+
+For a request with a bearer token, `checkAuthentication` (and therefore the middleware and your tRPC procedures) verifies the token as a JWT access token instead of reading the session: signature via the provider JWKS, `iss` against `issuer`, `exp`/`nbf`, `aud` against `bearerAudience`, and `azp` (or `client_id`) against `bearerClientIds`. No session or cookie is created. An invalid, empty or malformed bearer token answers `401`, never a login redirect, even if the request also carries a valid session cookie.
+
+Read the verified claims in your handlers with `getBearerClaims`:
+
+```typescript
+import { getBearerClaims } from '@analog-tools/auth';
+import { defineEventHandler } from 'h3';
+
+export default defineEventHandler((event) => {
+  // undefined for browser requests authenticated via the session cookie
+  const claims = getBearerClaims(event);
+  return { userId: claims?.sub };
+});
+```
+
+**Provider setup:**
+- Register a separate **public** client for the app (Auth0: application type *Native*; no client secret, PKCE required) with its custom-scheme or universal-link redirect URI. Its client ID goes into `bearerClientIds`.
+- The provider must issue **JWT** access tokens with your API identifier in `aud`. Auth0: create an API and request `audience=<API identifier>`. Keycloak: add an audience mapper to the app's client scope. Opaque access tokens are not supported.
+- Use an API identifier for `bearerAudience`, never a client ID. ID tokens are rejected only because their `aud` is the client ID, so do not let the provider add the API identifier to ID tokens (Keycloak: keep *Add to ID token* off on the audience mapper).
+- Only tokens issued to a client in `bearerClientIds` are accepted, so tokens other applications or machine-to-machine clients obtain for the same API are rejected. Do not list the web client: the browser flow uses the session cookie. Every user who can log in to the native app passes, so check scopes or roles in handlers that need more than authentication.
+
+The app stores tokens in the Keychain/Keystore and refreshes them directly at the provider; the `/api/auth/*` routes are for the browser flow only.
 
 ## Token Refresh
 
@@ -453,6 +498,7 @@ export const protectedProcedure = t.procedure.use(isAuthenticated);
 - CSRF protection via OAuth `state` parameter (UUID generated per login, validated on callback)
 - PKCE (S256) on the authorization-code flow
 - ID token verification when present: signature via the provider JWKS, plus `iss`/`aud`/`exp` and the per-login `nonce`; the verified subject is cross-checked against userinfo
+- Optional bearer access tokens for native clients (`bearerAudience`, `bearerClientIds`): signature via the provider JWKS, `iss`, `exp`, `aud` and the issuing client verified on every request
 - `httpOnly`, `secure`, `sameSite: 'lax'` cookies (secure flags enabled when `NODE_ENV=production`)
 - Token revocation on logout (both access and refresh tokens)
 - Retry logic with exponential backoff for provider communication failures

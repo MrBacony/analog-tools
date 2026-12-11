@@ -69,6 +69,30 @@ describe('useAnalogAuth', () => {
     expect(handleAuthRouteModule.handleAuthRoute).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['missing', undefined],
+    ['empty', []],
+  ])('should throw when bearerAudience is set and bearerClientIds is %s', async (_label, bearerClientIds) => {
+    const config = { ...mockConfig, bearerAudience: 'https://api.example.com', bearerClientIds };
+
+    await expect(useAnalogAuth(config, mockEvent)).rejects.toThrow(
+      'bearerAudience requires bearerClientIds'
+    );
+    expect(injectModule.registerService).not.toHaveBeenCalled();
+  });
+
+  it('should accept bearerAudience together with bearerClientIds', async () => {
+    const config = {
+      ...mockConfig,
+      bearerAudience: 'https://api.example.com',
+      bearerClientIds: ['native-app'],
+    };
+
+    await useAnalogAuth(config, mockEvent);
+
+    expect(injectModule.registerService).toHaveBeenCalledWith(OAuthAuthenticationService, config);
+  });
+
   it('should initialize authentication with valid config', async () => {
     const result = await useAnalogAuth(mockConfig, mockEvent);
 
