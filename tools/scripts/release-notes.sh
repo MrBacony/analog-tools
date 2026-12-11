@@ -7,7 +7,8 @@ set -euo pipefail
 tag=$1
 repo=${2:-${GITHUB_REPOSITORY:-}}
 prev=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)
-subjects=$(git log --format=%s "${prev:+$prev..}$tag" | grep -vE '^chore: (bump version|release v)' || true)
+log=$(git log --format=%s "${prev:+$prev..}$tag")
+subjects=$(grep -vE '^chore: (bump version|release v)' <<<"$log" || true)
 
 breaking='^[a-z]+(\([^)]*\))?!:'
 feat='^feat(\([^)]*\))?:'
