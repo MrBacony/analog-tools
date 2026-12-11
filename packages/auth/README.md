@@ -117,6 +117,7 @@ The `AnalogAuthConfig` type accepts these options:
 | `audience` | `string` | No | API audience identifier (required by some providers like Auth0) |
 | `unprotectedRoutes` | `string[]` | No | Routes that bypass authentication |
 | `bearerAudience` | `string \| string[]` | No | Accept `Authorization: Bearer` JWT access tokens whose `aud` matches (native apps, see [Native Mobile Clients](#native-mobile-clients)) |
+| `bearerClientIds` | `string[]` | With `bearerAudience` | Client IDs of the native apps allowed to send bearer tokens, matched against the token's `azp` (or `client_id`) |
 | `tokenRefreshApiKey` | `string` | No | API key for the `/api/auth/refresh-tokens` endpoint |
 | `logoutUrl` | `string` | No | URL to redirect to after OAuth provider logout |
 | `singleSessionPerUser` | `boolean` | No | If `true`, successful login invalidates other authenticated sessions for the same user (default: `false`) |
@@ -284,16 +285,17 @@ GET /api/v1/notes
 Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
 ```
 
-Enable it by setting `bearerAudience` to your API identifier:
+Enable it by setting `bearerAudience` to your API identifier and `bearerClientIds` to the client ID of the native app:
 
 ```typescript
 export const authConfig: AnalogAuthConfig = {
   // ...existing web config
   bearerAudience: 'https://api.example.com',
+  bearerClientIds: ['YOUR_NATIVE_APP_CLIENT_ID'],
 };
 ```
 
-For a request with a bearer token, `checkAuthentication` (and therefore the middleware and your tRPC procedures) verifies the token as a JWT access token instead of reading the session: signature via the provider JWKS, `iss` against `issuer`, `exp`/`nbf`, and `aud` against `bearerAudience`. No session or cookie is created. An invalid, empty or malformed bearer token answers `401`, never a login redirect, even if the request also carries a valid session cookie.
+For a request with a bearer token, `checkAuthentication` (and therefore the middleware and your tRPC procedures) verifies the token as a JWT access token instead of reading the session: signature via the provider JWKS, `iss` against `issuer`, `exp`/`nbf`, `aud` against `bearerAudience`, and `azp` (or `client_id`) against `bearerClientIds`. No session or cookie is created. An invalid, empty or malformed bearer token answers `401`, never a login redirect, even if the request also carries a valid session cookie.
 
 Read the verified claims in your handlers with `getBearerClaims`:
 
@@ -309,10 +311,10 @@ export default defineEventHandler((event) => {
 ```
 
 **Provider setup:**
-- Register a separate **public** client for the app (no client secret, PKCE required) with its custom-scheme or universal-link redirect URI.
+- Register a separate **public** client for the app (Auth0: application type *Native*; no client secret, PKCE required) with its custom-scheme or universal-link redirect URI. Its client ID goes into `bearerClientIds`.
 - The provider must issue **JWT** access tokens with your API identifier in `aud`. Auth0: create an API and request `audience=<API identifier>`. Keycloak: add an audience mapper to the app's client scope. Opaque access tokens are not supported.
 - Use an API identifier for `bearerAudience`, never a client ID. ID tokens are rejected only because their `aud` is the client ID, so do not let the provider add the API identifier to ID tokens (Keycloak: keep *Add to ID token* off on the audience mapper).
-- Every token for that audience is accepted, including machine-to-machine tokens. Check scopes or roles in your handlers if that matters.
+- Only tokens issued to a client in `bearerClientIds` are accepted, so tokens other applications or machine-to-machine clients obtain for the same API are rejected. Do not list the web client: the browser flow uses the session cookie. Every user who can log in to the native app passes, so check scopes or roles in handlers that need more than authentication.
 
 The app stores tokens in the Keychain/Keystore and refreshes them directly at the provider; the `/api/auth/*` routes are for the browser flow only.
 
@@ -496,7 +498,7 @@ export const protectedProcedure = t.procedure.use(isAuthenticated);
 - CSRF protection via OAuth `state` parameter (UUID generated per login, validated on callback)
 - PKCE (S256) on the authorization-code flow
 - ID token verification when present: signature via the provider JWKS, plus `iss`/`aud`/`exp` and the per-login `nonce`; the verified subject is cross-checked against userinfo
-- Optional bearer access tokens for native clients (`bearerAudience`): signature via the provider JWKS, `iss`, `exp` and `aud` verified on every request
+- Optional bearer access tokens for native clients (`bearerAudience`, `bearerClientIds`): signature via the provider JWKS, `iss`, `exp`, `aud` and the issuing client verified on every request
 - `httpOnly`, `secure`, `sameSite: 'lax'` cookies (secure flags enabled when `NODE_ENV=production`)
 - Token revocation on logout (both access and refresh tokens)
 - Retry logic with exponential backoff for provider communication failures

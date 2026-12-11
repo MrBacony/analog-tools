@@ -38,7 +38,7 @@ describe('checkAuthentication', () => {
   });
 
   it('verifies a malformed bearer header instead of falling back to the session', async () => {
-    (mockAuthService.getConfig as Mock).mockReturnValue({ bearerAudience: 'api' });
+    (mockAuthService.getConfig as Mock).mockReturnValue({ bearerAudience: 'api', bearerClientIds: ['native-app'] });
     const event = {
       node: { req: { headers: { authorization: 'Bearer a b' } } },
       context: {},

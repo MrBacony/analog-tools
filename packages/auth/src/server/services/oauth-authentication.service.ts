@@ -556,13 +556,15 @@ export class OAuthAuthenticationService {
 
   /**
    * Verify a JWT access token presented as `Authorization: Bearer` by a
-   * native client: signature via the provider JWKS, `iss`, `exp`/`nbf` and
-   * `aud` against `bearerAudience`. Returns the verified claims, or `null` when
-   * bearer authentication is disabled or the token is invalid.
+   * native client: signature via the provider JWKS, `iss`, `exp`/`nbf`, `aud`
+   * against `bearerAudience` and the issuing client against `bearerClientIds`.
+   * Returns the verified claims, or `null` when bearer authentication is
+   * disabled or the token is invalid.
    */
   async verifyAccessToken(token: string): Promise<JWTPayload | null> {
     const audience = this.config.bearerAudience;
-    if (!audience) {
+    const clientIds = this.config.bearerClientIds ?? [];
+    if (!audience || clientIds.length === 0) {
       return null;
     }
 
@@ -582,6 +584,12 @@ export class OAuthAuthenticationService {
 
     if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
       this.logger.warn('Bearer token is missing a string subject');
+      return null;
+    }
+
+    const clientId = payload['azp'] ?? payload['client_id'];
+    if (typeof clientId !== 'string' || !clientIds.includes(clientId)) {
+      this.logger.warn('Bearer token was issued to a client not in bearerClientIds');
       return null;
     }
     return payload;

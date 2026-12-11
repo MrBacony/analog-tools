@@ -14,6 +14,7 @@ import { useAnalogAuthMiddleware } from './useAnalogAuthMiddleware';
 import { getBearerClaims } from './checkAuthentication';
 
 const AUDIENCE = 'https://api.example.com';
+const NATIVE_CLIENT_ID = 'native-app';
 
 async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -87,6 +88,7 @@ describe('bearer authentication over HTTP (real h3 + jose)', () => {
       callbackUri: 'http://localhost/api/auth/callback',
       scope: 'openid',
       bearerAudience: AUDIENCE,
+      bearerClientIds: [NATIVE_CLIENT_ID],
       sessionStorage: {
         sessionSecret: 'x'.repeat(32),
         driver: { type: 'memory' },
@@ -98,7 +100,7 @@ describe('bearer authentication over HTTP (real h3 + jose)', () => {
     claims: Record<string, unknown> = {},
     { key = signingKey, audience = AUDIENCE, expiresIn = '5m' } = {}
   ): Promise<string> {
-    return new SignJWT({ sub: 'user-1', ...claims })
+    return new SignJWT({ sub: 'user-1', azp: NATIVE_CLIENT_ID, ...claims })
       .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
       .setIssuer(issuer)
       .setAudience(audience)
@@ -127,8 +129,19 @@ describe('bearer authentication over HTTP (real h3 + jose)', () => {
     expect(setCookie).toBeNull();
   });
 
+  it('accepts a client recorded as RFC 9068 client_id instead of azp', async () => {
+    const { status } = await get(
+      await sign({ azp: undefined, client_id: NATIVE_CLIENT_ID })
+    );
+
+    expect(status).toBe(200);
+  });
+
   it.each([
     ['a token for another audience (e.g. an ID token)', () => sign({}, { audience: 'web-client' })],
+    ['a token issued to the web client', () => sign({ azp: 'web-client' })],
+    ['a machine-to-machine token', () => sign({ azp: 'm2m-client', gty: 'client-credentials' })],
+    ['a token without a client claim', () => sign({ azp: undefined })],
     ['an expired token', () => sign({}, { expiresIn: '-1m' })],
     ['a token signed by a foreign key', () => sign({}, { key: foreignKey })],
     ['a token with a non-string subject', () => sign({ sub: 7 })],

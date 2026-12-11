@@ -99,6 +99,15 @@ export type AnalogAuthConfig = {
    */
   bearerAudience?: string | string[];
 
+  /**
+   * Client IDs allowed to call with a bearer token, matched against the
+   * token's `azp` (or RFC 9068 `client_id`) claim: the native app's client,
+   * not the web client. Required when `bearerAudience` is set, so tokens other
+   * applications or machine-to-machine clients obtain for the same API are
+   * rejected.
+   */
+  bearerClientIds?: string[];
+
   tokenRefreshApiKey?: string;
   unprotectedRoutes?: string[];
   logoutUrl?: string;
