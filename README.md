@@ -35,12 +35,14 @@ Refer to each package's README for detailed usage instructions.
 
 The major version of analog-tools follows the major version of AnalogJS. All packages are released together under one version, and each major line is built and tested against the AnalogJS major of the same number. Minor and patch releases ship new features and fixes within that line.
 
-| analog-tools | AnalogJS |
-| ------------ | -------- |
-| 3.x          | 3.x      |
-| 0.0.x        | 1.x, 2.x |
+The previous AnalogJS major stays supported: analog-tools 3.x also works with AnalogJS 2.
 
-Install the analog-tools major that matches your AnalogJS major. Release notes for every version are on the [GitHub releases page](https://github.com/MrBacony/analog-tools/releases).
+| analog-tools | Built for AnalogJS | Also supports |
+| ------------ | ------------------ | ------------- |
+| 3.x          | 3.x                | 2.x (2.5+)    |
+| 0.0.x        | 2.x                | 1.x           |
+
+Release notes for every version are on the [GitHub releases page](https://github.com/MrBacony/analog-tools/releases).
 
 ## Development
 
