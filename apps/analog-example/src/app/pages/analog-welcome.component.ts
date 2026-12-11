@@ -1,9 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
-import { shareReplay, Subject, switchMap, take } from 'rxjs';
-import { waitFor } from '@analogjs/trpc';
-import { injectTrpcClient } from '../../trpc-client';
+import { HttpClient } from '@angular/common/http';
+import { shareReplay, startWith, Subject, switchMap, take } from 'rxjs';
 import { Note } from '../../note';
 import { AuthService } from '@analog-tools/auth/angular';
 import { RouterLink } from '@angular/router';
@@ -60,7 +59,7 @@ import { RouterLink } from '@angular/router';
               </div>
             </div>
           </section>
-          <section id="trpc-demo" class="py-8 md:py-12 lg:py-24">
+          <section id="notes-demo" class="py-8 md:py-12 lg:py-24">
             <div
               class="mx-auto flex max-w-[58rem] flex-col items-center justify-center gap-4 text-center"
               >
@@ -68,8 +67,8 @@ import { RouterLink } from '@angular/router';
                 Leave a note
               </h2>
               <p class="max-w-[85%] leading-normal sm:text-lg sm:leading-7">
-                This is an example of how you can use tRPC to superpower your
-                client-server interaction.
+                This is an example of calling protected Analog API routes from
+                the client.
               </p>
             </div>
             <form
@@ -129,11 +128,12 @@ import { RouterLink } from '@angular/router';
     `,
 })
 export class AnalogWelcomeComponent {
-  private _trpc = injectTrpcClient();
+  private http = inject(HttpClient);
   private authClient = inject(AuthService);
   public triggerRefresh$ = new Subject<void>();
   public notes$ = this.triggerRefresh$.pipe(
-    switchMap(() => this._trpc.note.list.query()),
+    startWith(undefined),
+    switchMap(() => this.http.get<Note[]>('/api/v1/notes')),
     shareReplay(1)
   );
   public newNote = '';
@@ -146,22 +146,17 @@ export class AnalogWelcomeComponent {
     return user ? JSON.stringify(user, null, 2) : 'No user data available';
   });
 
-  constructor() {
-    void waitFor(this.notes$);
-    this.triggerRefresh$.next();
-  }
-
   public noteTrackBy = (index: number, note: Note) => {
     return note.id;
   };
 
   public addNote(form: NgForm) {
-    if (!form.valid) {
+    if (!form.valid || !this.newNote.trim()) {
       form.form.markAllAsTouched();
       return;
     }
-    this._trpc.note.create
-      .mutate({ note: this.newNote })
+    this.http
+      .post('/api/v1/notes', { note: this.newNote })
       .pipe(take(1))
       .subscribe(() => this.triggerRefresh$.next());
     this.newNote = '';
@@ -169,8 +164,8 @@ export class AnalogWelcomeComponent {
   }
 
   public removeNote(id: number) {
-    this._trpc.note.remove
-      .mutate({ id })
+    this.http
+      .delete(`/api/v1/notes/${id}`)
       .pipe(take(1))
       .subscribe(() => this.triggerRefresh$.next());
   }

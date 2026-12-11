@@ -47,13 +47,13 @@ pnpm add -D @nx/devkit
 
 | Generator | Description |
 |-----------|-------------|
-| `@analog-tools/generator:library` | Scaffolds an AnalogJS library with optional pages, API routes, content routes, and tRPC |
+| `@analog-tools/generator:library` | Scaffolds an AnalogJS library with optional pages, API routes and content routes |
 | `@analog-tools/generator:api-route` | Adds an H3 event handler following AnalogJS file-based routing conventions |
 | `@analog-tools/generator:init-auth` | Wires up `@analog-tools/auth` in an AnalogJS application |
 
 ## Library Generator
 
-Scaffolds a new AnalogJS library under `libs/` with build configuration, TypeScript paths, and optional features (pages, API routes, tRPC, content routes).
+Scaffolds a new AnalogJS library under `libs/` with build configuration, TypeScript paths, and optional features (pages, API routes, content routes).
 
 ### Usage
 
@@ -76,7 +76,6 @@ pnpm nx generate @analog-tools/generator:library
 | `pages` | `boolean` | No | `false` | Generate file-based routing pages |
 | `api` | `boolean` | No | `false` | Generate an API route directory with an example handler |
 | `contentRoutes` | `boolean` | No | `false` | Generate a markdown content directory |
-| `trpc` | `boolean` | No | `false` | Generate tRPC router infrastructure (context, client, routers) |
 | `skipExamples` | `boolean` | No | `false` | Skip example files; create empty directories with `.gitkeep` instead |
 | `componentPrefix` | `string` | No | `lib` | Angular component selector prefix |
 | `patchTailwind` | `boolean` | No | `true` | Add the library's source paths to the application's Tailwind config |
@@ -98,14 +97,13 @@ pnpm nx g @analog-tools/generator:library \
   --pages=true
 ```
 
-Library with REST API and tRPC:
+Library with a REST API:
 
 ```bash
 pnpm nx g @analog-tools/generator:library \
   --name=user-management \
   --project=analog-example \
-  --api=true \
-  --trpc=true
+  --api=true
 ```
 
 All features enabled, no example files:
@@ -117,7 +115,6 @@ pnpm nx g @analog-tools/generator:library \
   --pages=true \
   --api=true \
   --contentRoutes=true \
-  --trpc=true \
   --skipExamples=true
 ```
 
@@ -143,17 +140,9 @@ libs/my-feature/
 │   │   └── my-feature/
 │   │       └── example-post.md
 │   └── backend/
-│       ├── index.ts                       # Backend barrel (if --api or --trpc)
-│       ├── api/routes/api/my-feature/
-│       │   ├── hello.ts                   # REST handler (if --api)
-│       │   └── trpc/[trpc].ts             # tRPC catch-all (if --trpc)
-│       └── trpc/                          # tRPC infrastructure (if --trpc)
-│           ├── context.ts
-│           ├── trpc.ts
-│           ├── trpc-client.ts
-│           └── routers/
-│               ├── index.ts
-│               └── my-feature.ts
+│       ├── index.ts                       # Backend barrel (if --api)
+│       └── api/routes/api/my-feature/
+│           └── hello.ts                   # REST handler (if --api)
 ├── eslint.config.cjs
 ├── package.json
 ├── project.json
